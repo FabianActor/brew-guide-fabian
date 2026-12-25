@@ -1,11 +1,12 @@
 import { defineConfig } from 'vitest/config';
+import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   resolve: {
     alias: {
-      '@': new URL('./src', import.meta.url).pathname,
-      '@public': new URL('./public', import.meta.url).pathname,
-      '@images': new URL('./public/images', import.meta.url).pathname,
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@public': fileURLToPath(new URL('./public', import.meta.url)),
+      '@images': fileURLToPath(new URL('./public/images', import.meta.url)),
     },
   },
   test: {

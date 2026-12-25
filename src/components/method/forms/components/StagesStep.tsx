@@ -563,7 +563,7 @@ const StagesStep: React.FC<StagesStepProps> = ({
       {/* 顶部固定导航 */}
       <div className="sticky top-0 z-10 border-b border-neutral-200 bg-neutral-50 py-2.5 dark:border-neutral-700 dark:bg-neutral-900">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3 text-xs font-medium text-neutral-600 dark:text-neutral-400">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-neutral-600 dark:text-neutral-400">
             <span className="text-neutral-900 dark:text-neutral-100">
               总时间: {formatTime(calculateTotalTime())}
             </span>

@@ -23,6 +23,10 @@ for (const newline of ['\n', '\r\n']) {
         'src-tauri/Cargo.toml',
         'src-tauri/Cargo.lock',
         'src-tauri/src/storage.rs',
+        'src/lib/core/config.ts',
+        'public/version.json',
+        'android/app/build.gradle',
+        'ios/App/App.xcodeproj/project.pbxproj',
       ]) {
         const target = join(root, path);
         mkdirSync(dirname(target), { recursive: true });

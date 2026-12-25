@@ -1,4 +1,4 @@
-export const APP_VERSION = '1.7.6';
+export const APP_VERSION = '1.7.6-fabianfork.1';
 
 // Types
 

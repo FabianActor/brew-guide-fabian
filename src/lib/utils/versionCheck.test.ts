@@ -58,3 +58,30 @@ describe('updates from the Android beta', () => {
     });
   });
 });
+
+describe('fork revisions', () => {
+  it.each([
+    ['1.7.6', false],
+    ['1.7.6-beta.1', false],
+    ['1.7.7-beta.1', true],
+    ['1.7.7', true],
+  ])(
+    'compares %s with the upstream baseline: %s',
+    async (version, hasUpdate) => {
+      appConfig.APP_VERSION = '1.7.6-fabianfork.1';
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: true,
+          json: async () => ({ version }),
+        })
+      );
+
+      await expect(checkForUpdates()).resolves.toMatchObject({
+        currentVersion: '1.7.6-fabianfork.1',
+        latestVersion: version,
+        hasUpdate,
+      });
+    }
+  );
+});

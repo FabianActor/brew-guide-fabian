@@ -1,9 +1,12 @@
+import { getUpstreamBaselineVersion } from '@/lib/utils/appVersion';
+
 const GH_PROXY_PREFIX = 'https://gh-proxy.org/';
 const GITHUB_RELEASES_BASE =
   'https://github.com/chuthree/brew-guide/releases/download';
 const DESKTOP_DOWNLOAD_URL = 'https://chu3.top/brewguide';
 
-const normalizeVersion = (version: string) => version.replace(/^v/i, '');
+const normalizeVersion = (version: string) =>
+  getUpstreamBaselineVersion(version).replace(/^v/i, '');
 
 const buildGithubReleaseUrl = (tag: string, assetName: string) =>
   `${GH_PROXY_PREFIX}${GITHUB_RELEASES_BASE}/${tag}/${assetName}`;

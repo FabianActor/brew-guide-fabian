@@ -112,6 +112,7 @@ export const updateBrewingParameter = (
       ...method,
       params: {
         ...params,
+        extractionTime: number,
         stages: params.stages.map((stage, index) =>
           index === extractionIndex ? { ...stage, duration: number } : stage
         ),
@@ -121,7 +122,14 @@ export const updateBrewingParameter = (
   const coffee = key === 'coffee' ? number : Number.parseFloat(params.coffee);
   const ratio =
     key === 'ratio' ? number : Number.parseFloat(params.ratio.split(':')[1]);
-  const water = key === 'water' ? number : Math.round(coffee * ratio);
+  const isEspresso = isEspressoMethod(method);
+  // 与方案表单一致：意式按一位小数算液重，手冲取整到克。
+  const water =
+    key === 'water'
+      ? number
+      : isEspresso
+        ? Number((coffee * ratio).toFixed(1))
+        : Math.round(coffee * ratio);
   if (
     !Number.isFinite(coffee) ||
     coffee <= 0 ||
@@ -138,7 +146,8 @@ export const updateBrewingParameter = (
         ? `1:${Number((water / coffee).toFixed(1))}`
         : `1:${ratio}`,
   };
-  if (isEspressoMethod(method)) {
+  if (isEspresso) {
+    next.liquidWeight = `${water}g`;
     next.stages = params.stages.map((stage, index) =>
       index === extractionIndex ? { ...stage, water: `${water}g` } : stage
     );

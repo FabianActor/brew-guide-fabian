@@ -64,6 +64,7 @@ import BlendComponentsSection, {
   buildBlendComponentDisplayRows,
 } from './components/BlendComponentsSection';
 import FlavorNotesSection from './components/FlavorNotesSection';
+import BrewingSuggestionsSection from './components/BrewingSuggestionsSection';
 import RatingSection from './components/RatingSection';
 import RelatedRecordsSection, {
   type RelatedRecordTab,
@@ -916,6 +917,13 @@ const BeanDetailModal: React.FC<BeanDetailModalProps> = ({
                     bean={bean}
                     tempBean={tempBean}
                     isAddMode={isFormMode}
+                    handleUpdateField={handleUpdateField}
+                  />
+
+                  <BrewingSuggestionsSection
+                    bean={
+                      (bean || { id: '', timestamp: 0, name: '' }) as CoffeeBean
+                    }
                     handleUpdateField={handleUpdateField}
                   />
 

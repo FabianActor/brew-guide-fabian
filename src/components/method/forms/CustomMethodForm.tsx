@@ -167,6 +167,58 @@ const getParamsValidationError = (
   return null;
 };
 
+export type CustomMethodFormMode = 'method' | 'suggestion';
+
+/**
+ * 萃取建议允许只记部分参数；一旦添加了步骤，就按常规方案的完整度要求校验。
+ */
+const getSuggestionParamsValidationError = (
+  params: MethodWithStages['params'],
+  isEspresso: boolean
+): string | null => {
+  const hasCoreValue = (['coffee', 'ratio', 'temp', 'grindSize'] as const).some(
+    key => params[key].trim()
+  );
+  if (!hasCoreValue) return '请至少填写一项参数，或添加完整步骤';
+
+  if (
+    params.coffee.trim() &&
+    !isPositiveNumber(Number.parseFloat(params.coffee))
+  )
+    return '请输入咖啡粉量';
+  if (
+    params.ratio.trim() &&
+    !isPositiveNumber(Number.parseFloat(params.ratio.replace('1:', '')))
+  )
+    return '请输入水粉比';
+  if (params.temp.trim()) {
+    const temp = Number.parseFloat(params.temp);
+    if (!isPositiveNumber(temp) || temp > 100) return '请输入 0–100℃ 的水温';
+  }
+  if (
+    isEspresso &&
+    params.extractionTime !== undefined &&
+    !isPositiveNumber(params.extractionTime)
+  )
+    return '请输入萃取时间';
+  if (
+    isEspresso &&
+    params.liquidWeight?.trim() &&
+    !isPositiveNumber(Number.parseFloat(params.liquidWeight))
+  )
+    return '请输入液重';
+  return null;
+};
+
+const getParamsErrorForMode = (
+  params: MethodWithStages['params'],
+  isEspresso: boolean,
+  mode: CustomMethodFormMode
+): string | null =>
+  mode === 'suggestion' && params.stages.length === 0
+    ? getSuggestionParamsValidationError(params, isEspresso)
+    : getParamsValidationError(params, isEspresso);
+
 // 使用从 types.ts 导入的类型定义
 // MethodWithStages 替代 _Method
 // Stage 替代 _Stage
@@ -180,6 +232,10 @@ interface CustomMethodFormProps {
   customEquipment: CustomEquipment;
   onSave: (method: MethodWithStages) => void | Promise<unknown>;
   onBack: () => void;
+  /** 沿用方案的参数/步骤编辑器记录豆子萃取建议；默认仍是完整方案流程。 */
+  mode?: CustomMethodFormMode;
+  /** 编辑器内容变化时回调，供外层在更换器具后保留当前草稿。 */
+  onMethodChange?: (method: MethodWithStages) => void;
   /** 当前步骤，由父组件控制（用于历史栈管理） */
   currentStep?: number;
   /** 步骤变化回调，通知父组件步骤变化 */
@@ -213,6 +269,8 @@ const CustomMethodForm = React.forwardRef<
       customEquipment,
       onSave,
       onBack,
+      mode = 'method',
+      onMethodChange,
       currentStep: externalStep,
       onStepChange,
       enableStageEditing = true,
@@ -223,13 +281,19 @@ const CustomMethodForm = React.forwardRef<
   ) => {
     // ===== 状态管理 =====
     // 内部步骤状态（当没有外部控制时使用）
-    const [internalStep, setInternalStep] = useState<Step>('name');
+    const [internalStep, setInternalStep] = useState<Step>(
+      mode === 'suggestion' ? 'params' : 'name'
+    );
 
     // 步骤映射：数字步骤 <-> 字符串步骤
     const stepOrder = useMemo<Step[]>(
       () =>
-        enableStageEditing ? ['name', 'params', 'stages'] : ['name', 'params'],
-      [enableStageEditing]
+        mode === 'suggestion'
+          ? ['params', 'stages']
+          : enableStageEditing
+            ? ['name', 'params', 'stages']
+            : ['name', 'params'],
+      [enableStageEditing, mode]
     );
 
     // 根据外部步骤号获取实际步骤
@@ -285,6 +349,21 @@ const CustomMethodForm = React.forwardRef<
       }
 
       const isEspresso = isEspressoMachine(customEquipment);
+
+      if (mode === 'suggestion') {
+        return {
+          name: '',
+          params: {
+            coffee: '',
+            water: '',
+            ratio: '',
+            grindSize: '',
+            temp: '',
+            ...(isEspresso ? { extractionTime: 25, liquidWeight: '' } : {}),
+            stages: [],
+          },
+        };
+      }
 
       // 意式机类型（使用新数据模型）
       if (isEspresso) {
@@ -360,7 +439,7 @@ const CustomMethodForm = React.forwardRef<
     // 这样可以保证浏览器历史栈和内部状态同步
     // modalHistory 会通过 popstate 事件触发 onStepChange 来更新步骤状态
     const handleBack = useCallback(() => {
-      if (chromeMode === 'drawer') {
+      if (chromeMode === 'drawer' || mode === 'suggestion') {
         const currentIndex = getCurrentStepIndex();
         if (currentIndex > 0) {
           setCurrentStep(steps[currentIndex - 1].id);
@@ -369,7 +448,7 @@ const CustomMethodForm = React.forwardRef<
       }
 
       onBack();
-    }, [chromeMode, getCurrentStepIndex, onBack, setCurrentStep, steps]);
+    }, [chromeMode, getCurrentStepIndex, mode, onBack, setCurrentStep, steps]);
 
     const formatTime = (seconds: number) => {
       const mins = Math.floor(seconds / 60);
@@ -391,6 +470,10 @@ const CustomMethodForm = React.forwardRef<
         inputRef.current.focus();
       }
     }, [currentStep]);
+
+    useEffect(() => {
+      onMethodChange?.(method);
+    }, [method, onMethodChange]);
 
     // ===== 事件处理函数 =====
 
@@ -612,9 +695,10 @@ const CustomMethodForm = React.forwardRef<
 
     const handleSubmit = useCallback(
       async (skipStages = false) => {
-        const paramsError = getParamsValidationError(
+        const paramsError = getParamsErrorForMode(
           method.params,
-          isEspressoMachine(customEquipment)
+          isEspressoMachine(customEquipment),
+          mode
         );
         if (paramsError) {
           showToast({ type: 'error', title: paramsError });
@@ -657,7 +741,7 @@ const CustomMethodForm = React.forwardRef<
         }
 
         // 保存意式机饮料名称到localStorage
-        if (isEspressoMachine(customEquipment)) {
+        if (mode !== 'suggestion' && isEspressoMachine(customEquipment)) {
           try {
             // 获取所有饮料类型步骤的饮料名称
             const beverageNames = finalMethod.params.stages
@@ -698,7 +782,7 @@ const CustomMethodForm = React.forwardRef<
 
         try {
           // 同步磨豆机刻度到设置
-          if (finalMethod.params.grindSize) {
+          if (mode !== 'suggestion' && finalMethod.params.grindSize) {
             const { syncGrinderToSettings } = await import('@/lib/grinder');
             await syncGrinderToSettings(
               finalMethod.params.grindSize,
@@ -711,7 +795,7 @@ const CustomMethodForm = React.forwardRef<
           await onSave(finalMethod);
         } catch (error) {
           showErrorReport({
-            title: '保存方案失败',
+            title: mode === 'suggestion' ? '保存萃取建议失败' : '保存方案失败',
             source: 'methods:save',
             error,
           });
@@ -722,12 +806,15 @@ const CustomMethodForm = React.forwardRef<
         enableStageEditing,
         initialMethod,
         method,
+        mode,
         onSave,
         syncEspressoParamsFromStages,
       ]
     );
 
     const handleParameterFocus = useCallback(() => {
+      // 与原生方案表单一致：以配方目标总水量为分母快照各步骤的占比。
+      // 建议可能只记录了部分步骤，未记录的余量不摊给现有步骤。
       const totalWater = Number.parseFloat(method.params.water);
       // 同次输入使用固定比例；重新聚焦时纳入用户最新的步骤编辑。
       stageWaterRatiosRef.current = method.params.stages.map(stage => {
@@ -957,6 +1044,7 @@ const CustomMethodForm = React.forwardRef<
               }
               onTempChange={handleTempChange}
               showExtractionTime={isEspressoMachine(customEquipment)}
+              forceShowTemperature={mode === 'suggestion'}
               // 添加意式机特有参数处理函数
               onExtractionTimeChange={
                 isEspressoMachine(customEquipment)
@@ -1013,9 +1101,11 @@ const CustomMethodForm = React.forwardRef<
         case 'name':
           return !!method.name.trim();
         case 'params':
-          return getParamsValidationError(method.params, isEspresso) === null;
+          return (
+            getParamsErrorForMode(method.params, isEspresso, mode) === null
+          );
         case 'stages':
-          if (method.params.stages.length === 0) return false;
+          if (method.params.stages.length === 0) return mode === 'suggestion';
 
           return method.params.stages.every(stage => {
             if (isEspresso) {
@@ -1107,10 +1197,10 @@ const CustomMethodForm = React.forwardRef<
           if (!method.name.trim()) return '请输入方案名称';
           return null;
         case 'params':
-          return getParamsValidationError(method.params, isEspresso);
+          return getParamsErrorForMode(method.params, isEspresso, mode);
         case 'stages':
           if (method.params.stages.length === 0)
-            return '请添加至少一个冲泡步骤';
+            return mode === 'suggestion' ? null : '请添加至少一个冲泡步骤';
 
           for (let i = 0; i < method.params.stages.length; i++) {
             const stage = method.params.stages[i];
@@ -1207,6 +1297,7 @@ const CustomMethodForm = React.forwardRef<
       isEspresso,
       method.name,
       method.params,
+      mode,
     ]);
 
     const handlePrimaryAction = useCallback(() => {
@@ -1233,12 +1324,17 @@ const CustomMethodForm = React.forwardRef<
     ]);
 
     const handleSkipStages = useCallback(() => {
-      if (!enableStageEditing || initialMethod || currentStep !== 'stages') {
+      if (
+        mode !== 'method' ||
+        !enableStageEditing ||
+        initialMethod ||
+        currentStep !== 'stages'
+      ) {
         return;
       }
 
       void handleSubmit(true);
-    }, [currentStep, enableStageEditing, handleSubmit, initialMethod]);
+    }, [currentStep, enableStageEditing, handleSubmit, initialMethod, mode]);
 
     React.useImperativeHandle(
       ref,
@@ -1254,7 +1350,11 @@ const CustomMethodForm = React.forwardRef<
       if (chromeMode !== 'drawer') return;
 
       onChromeChange?.({
-        doneLabel: isLastStep ? '完成' : '下一步',
+        doneLabel: isLastStep
+          ? mode === 'suggestion'
+            ? '保存建议'
+            : '完成'
+          : '下一步',
         doneDisabled: false,
         canGoBack: getCurrentStepIndex() > 0,
       });
@@ -1262,6 +1362,7 @@ const CustomMethodForm = React.forwardRef<
       chromeMode,
       getCurrentStepIndex,
       isLastStep,
+      mode,
       onChromeChange,
       stepValid,
     ]);
@@ -1276,7 +1377,9 @@ const CustomMethodForm = React.forwardRef<
             className={`flex cursor-pointer items-center justify-center p-4 ${!stepValid ? 'cursor-not-allowed opacity-50' : ''} ${isLastStep ? 'rounded-full bg-neutral-800 px-6 py-3 text-neutral-100 dark:bg-neutral-200 dark:text-neutral-800' : ''} `}
           >
             {isLastStep ? (
-              <span className="font-medium">完成</span>
+              <span className="font-medium">
+                {mode === 'suggestion' ? '保存建议' : '完成'}
+              </span>
             ) : (
               <div className="relative flex items-center">
                 <div className="h-0.5 w-24 bg-neutral-800 dark:bg-neutral-200"></div>
@@ -1292,18 +1395,20 @@ const CustomMethodForm = React.forwardRef<
 
     // 最终渲染
     return (
-      <>
+      <div className="contents">
         {/* 顶部导航栏 */}
         {chromeMode === 'internal' && (
           <Steps steps={steps} currentStep={currentStep} onBack={handleBack} />
         )}
 
         {/* 步骤内容 */}
-        <div className="flex-1 overflow-y-auto pr-2">{renderStepContent()}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto pr-2">
+          {renderStepContent()}
+        </div>
 
         {/* 下一步按钮 */}
         {chromeMode === 'internal' && renderNextButton()}
-      </>
+      </div>
     );
   }
 );

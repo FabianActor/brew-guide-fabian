@@ -29,7 +29,7 @@ import {
 } from '@/lib/core/config';
 import { initCapacitor } from '@/lib/app/capacitor';
 // 只导入需要的类型
-import type { CoffeeBean } from '@/types/app';
+import type { BeanBrewSuggestion, CoffeeBean } from '@/types/app';
 import type {
   BeanRecognition,
   CoffeeBeanFormInput,
@@ -114,6 +114,14 @@ import { useCoffeeBeanStore } from '@/lib/stores/coffeeBeanStore';
 import { useBrewingNoteStore } from '@/lib/stores/brewingNoteStore';
 import { useCustomEquipmentStore } from '@/lib/stores/customEquipmentStore';
 import { useCustomMethodStore } from '@/lib/stores/customMethodStore';
+import { useEquipmentStore } from '@/lib/stores/equipmentStore';
+import {
+  applySuggestionToMethod,
+  createMethodFromSuggestion,
+  resolveSuggestionEquipment,
+  suggestionStagesAreRunnable,
+} from '@/lib/brewing/beanSuggestions';
+import { createBrewingMethod } from '@/lib/brewing/parameters';
 import {
   isPresetId,
   type EquipmentSave,
@@ -129,6 +137,8 @@ import BeanReadyReminderDrawer from '@/components/common/modals/BeanReadyReminde
 import YearlyReviewReminderDrawer from '@/components/common/modals/YearlyReviewReminderDrawer';
 import YearlyReviewDrawer from '@/components/coffee-bean/List/components/StatsView/YearlyReview/YearlyReviewDrawer';
 import { useActionDrawerQueue } from '@/lib/hooks/useActionDrawerQueue';
+import { useQuickMemoSessionLifecycle } from '@/lib/hooks/useQuickMemoSessionLifecycle';
+import { clearQuickMemoDraft } from '@/components/brewing/BrewingQuickMemo';
 import { useActiveYearlyReviewYear } from '@/components/coffee-bean/List/components/StatsView/YearlyReview/availability';
 import SupportDrawer, {
   supportShownKey,
@@ -764,6 +774,11 @@ const PourOverRecipes = ({ initialHasBeans }: { initialHasBeans: boolean }) => {
 
   // 自动跳转到笔记的状态
   const [hasAutoNavigatedToNotes, setHasAutoNavigatedToNotes] = useState(false);
+  const [pendingBrewingSuggestion, setPendingBrewingSuggestion] =
+    useState<BeanBrewSuggestion | null>(null);
+  const setSelectedEquipment = useEquipmentStore(
+    state => state.setSelectedEquipment
+  );
 
   // 首帧就使用真实设置和豆仓状态决定起始步骤，避免 method 器具栏先闪现再消失。
   const [isStageWaiting, setIsStageWaiting] = useState(false);
@@ -817,6 +832,8 @@ const PourOverRecipes = ({ initialHasBeans }: { initialHasBeans: boolean }) => {
     handleHideMethod: executeHideMethod,
     navigateToStep,
   } = brewingState;
+
+  useQuickMemoSessionLifecycle(activeBrewingStep, selectedCoffeeBean);
 
   const hasNavigationCoffeeBeans = useCoffeeBeanStore(
     state => state.beans.length > 0
@@ -1980,6 +1997,8 @@ const PourOverRecipes = ({ initialHasBeans }: { initialHasBeans: boolean }) => {
       }
     }
 
+    // 无记录表单可填时，这次冲煮在成功落库（或确认无需扣豆）后即结束。
+    clearQuickMemoDraft();
     setShowComplete(false);
     setIsCoffeeBrewed(false);
     setHasAutoNavigatedToNotes(false);
@@ -2220,12 +2239,24 @@ const PourOverRecipes = ({ initialHasBeans }: { initialHasBeans: boolean }) => {
       preloadBrewingTimer();
 
       // 将正确的参数传递给 handleMethodSelect
-      await handleMethodSelect(
+      const appliedMethod = await handleMethodSelect(
         selectedEquipment,
         index,
         effectiveMethodType,
         step
       );
+
+      // 四项参数建议：等常规方案载入后把建议值写进去，步骤水量会由
+      // updateBrewingParameter 联动刷新。
+      if (appliedMethod && pendingBrewingSuggestion) {
+        const methodWithSuggestion = applySuggestionToMethod(
+          appliedMethod,
+          pendingBrewingSuggestion
+        );
+        setCurrentBrewingMethod(createBrewingMethod(methodWithSuggestion));
+        setPendingBrewingSuggestion(null);
+        showToast({ title: '已把萃取建议的四项参数套用到方案' });
+      }
     },
     [
       handleMethodSelect,
@@ -2233,6 +2264,74 @@ const PourOverRecipes = ({ initialHasBeans }: { initialHasBeans: boolean }) => {
       setIsCoffeeBrewed,
       selectedEquipment,
       methodType,
+      pendingBrewingSuggestion,
+      setCurrentBrewingMethod,
+    ]
+  );
+
+  // 换豆后旧的建议不能再套到新豆的方案上。
+  useEffect(() => {
+    setPendingBrewingSuggestion(null);
+  }, [selectedCoffeeBean]);
+
+  const handleApplyBrewingSuggestion = useCallback(
+    (suggestion: BeanBrewSuggestion) => {
+      if (!selectedCoffeeBeanData) return;
+
+      const equipmentOptions = [...equipmentList, ...customEquipments];
+      const targetId = resolveSuggestionEquipment(
+        suggestion,
+        equipmentOptions,
+        selectedEquipment || undefined
+      );
+      if (targetId && targetId !== selectedEquipment) {
+        if (equipmentOptions.some(equipment => equipment.id === targetId)) {
+          setSelectedEquipment(targetId);
+        } else {
+          showToast({
+            title: `没有找到器具「${suggestion.equipment}」，将按当前器具套用`,
+          });
+        }
+      }
+      const targetEquipment =
+        equipmentOptions.find(equipment => equipment.id === targetId) ||
+        equipmentOptions.find(equipment => equipment.id === selectedEquipment);
+      const targetIsEspresso =
+        targetEquipment &&
+        ('animationType' in targetEquipment
+          ? targetEquipment.animationType === 'espresso'
+          : targetEquipment.id === 'Espresso');
+
+      // 只有四项参数的建议不碰计时器，等用户选一个常规方案再写入。
+      if (!suggestionStagesAreRunnable(suggestion.stages)) {
+        // 再点一次当前已选中的建议即取消，避免按钮写着「取消」却重新选中。
+        setPendingBrewingSuggestion(previous =>
+          previous?.id === suggestion.id ? null : suggestion
+        );
+        return;
+      }
+
+      const method = createMethodFromSuggestion(
+        suggestion,
+        selectedCoffeeBeanData.name,
+        { isEspresso: Boolean(targetIsEspresso) }
+      );
+      setPendingBrewingSuggestion(null);
+      setSelectedMethod(method);
+      setCurrentBrewingMethod(createBrewingMethod(method));
+      setActiveTab('注水');
+      setActiveBrewingStep('brewing');
+      preloadBrewingTimer();
+    },
+    [
+      customEquipments,
+      selectedCoffeeBeanData,
+      selectedEquipment,
+      setActiveBrewingStep,
+      setActiveTab,
+      setCurrentBrewingMethod,
+      setSelectedEquipment,
+      setSelectedMethod,
     ]
   );
 
@@ -3815,6 +3914,10 @@ const PourOverRecipes = ({ initialHasBeans }: { initialHasBeans: boolean }) => {
                   setShowImportForm={setShowImportForm}
                   settings={settings}
                   onMethodSelect={handleMethodSelectWrapper}
+                  activeBrewingSuggestionId={
+                    pendingBrewingSuggestion?.id ?? null
+                  }
+                  onApplyBrewingSuggestion={handleApplyBrewingSuggestion}
                   onCoffeeBeanSelect={handleCoffeeBeanSelect}
                   onEditMethod={handleEditCustomMethod}
                   onDeleteMethod={handleDeleteCustomMethod}

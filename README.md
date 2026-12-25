@@ -2,98 +2,87 @@
 
 <img src="public/images/icons/app/icon-192x192-contained.png" alt="Brew Guide" width="128" height="128" />
 
-<h1>Brew Guide</h1>
+<h1>Brew Guide <sub>· Fabian 的 fork</sub></h1>
 
-一个管理咖啡豆库存、记录品鉴笔记与辅助冲煮的开源应用。
+<p>在开源咖啡助手 Brew Guide 的基础上，加入了一些个人需求的的个性化分支。</p>
 
-[![最新正式版](https://img.shields.io/github/v/release/chuthree/brew-guide?label=Release&color=525252)](https://github.com/chuthree/brew-guide/releases/latest)
-[![下载量](https://img.shields.io/github/downloads/chuthree/brew-guide/total?label=Downloads&color=525252)](https://github.com/chuthree/brew-guide/releases)
-[![最近提交](https://img.shields.io/github/last-commit/chuthree/brew-guide?label=Updated&color=525252)](https://github.com/chuthree/brew-guide/commits/main)
-[![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-525252)](LICENSE)
-
-[官网](https://chu3.top/brewguide) · [下载](#使用) · [使用教程](https://chu3.top/brewguide-help) · [更新日志](https://chu3.top/brewguide/changelog) · [网页版](https://coffee.chu3.top/) · [支持项目](#支持项目)
+[![Upstream](https://img.shields.io/badge/upstream-chuthree%2Fbrew--guide-525252)](https://github.com/chuthree/brew-guide)
+[![Fork](https://img.shields.io/badge/fork-FabianActor%2Fbrew--guide--fabianfork-525252)](https://github.com/FabianActor/brew-guide-fabianfork)
+[![License](https://img.shields.io/badge/license-GPL--3.0--only-525252)](LICENSE)
 
 </div>
 
-## 状态
+> **维护说明**
+>
+> 上游 [chuthree/brew-guide](https://github.com/chuthree/brew-guide) 已归档并停止常规更新，仅提供必要的安全维护。本仓库是 [FabianActor](https://github.com/FabianActor) 的个人自用分支，按自己的冲煮习惯做增量修改，**不是上游官方版本**，不承诺持续维护或技术支持。
+>
+> 适用于此 fork 的 cli 在 brew-cli 仓库中以独立分支存在 [brew-cli-for-bgf](https://github.com/FabianActor/brew-cli/tree/brew-cli-for-bgf)
+>
+> 本 fork 保留了上游的咖啡豆库存、品鉴笔记、冲煮计时、导入导出及多端同步等基础能力；下面只介绍与上游不同的地方。
 
-Brew Guide 已归档，项目已停止常规更新与维护。已发布版本的本地功能仍可正常使用。
+## 这个 fork 有什么不同
 
-咖啡豆识别服务目前仍可使用，后续可用性取决于剩余服务额度。
+| 功能         | 解决什么问题                                                               | 从哪里进入                                         |
+| ------------ | -------------------------------------------------------------------------- | -------------------------------------------------- |
+| **冲煮速记** | 冲煮前先记下干香、湿香或中途感受等信息，冲煮流程结束后自动填入正式品鉴笔记 | 冲煮计时页底部的「速记」                           |
+| **萃取建议** | 把一款豆子的萃取建议记录在豆子信息中，冲煮时选这款豆就能直接参考或开冲     | 咖啡豆详情里的「萃取建议」；选豆后在方案页顶部查看 |
 
-## 功能
+### 冲煮速记
 
-- **咖啡豆库存**：拍照识别咖啡豆信息，快捷扣除用量，查看库存与最佳赏味期。
-- **品鉴笔记**：按豆子、时间和评分回看品鉴，用雷达图比较各项评分维度。
-- **冲煮计时**：预设每段的注水方式、时间与水量，冲煮时实时查看进度。
+不用离开计时页，也不用先新建一份正式笔记：计时页的「速记」会打开一个当前页面的记录面板，可以随手写干香、湿香或中途感受。
 
-更多功能介绍见[官网](https://chu3.top/brewguide)。
+- 打开速记时，如果计时器正在运行会先自动暂停；记完关闭面板，点播放键即可继续。
+- 进入笔记步骤时，速记内容会自动预填到本次冲煮的笔记里，可以继续编辑。**只有保存本次冲煮记录，内容才会作为正式笔记保存下来。**
+- 速记只属于这一次冲煮会话：暂停、继续或重计时都不会丢；保存记录、直接结束本次冲煮、返回选豆页或换一款豆时会清空。**刷新或关闭页面视为放弃本次冲煮，速记也随之消失。**
+- 速记只存在于当前页面内存中，本身不写入数据库、不生成品鉴记录，也不会同步到其他设备。
 
-## 使用
+### 萃取建议
 
-| 平台         | 使用方式                                                                                                                                                                                                                                                                                                                                                                      |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| iOS / iPadOS | [![打开网页版](https://img.shields.io/badge/PWA-%E7%BD%91%E9%A1%B5%E7%89%88-525252)](https://coffee.chu3.top/) [![下载 iOS / iPadOS arm64 IPA 最新正式版](https://img.shields.io/github/v/release/chuthree/brew-guide?label=arm64%20IPA&color=525252)](https://github.com/chuthree/brew-guide/releases/latest)                                                                |
-| Android      | [![下载 Android universal APK 最新正式版](https://img.shields.io/github/v/release/chuthree/brew-guide?label=universal%20APK&color=525252)](https://github.com/chuthree/brew-guide/releases/latest)                                                                                                                                                                            |
-| macOS        | [![下载 macOS arm64 DMG 最新正式版](https://img.shields.io/github/v/release/chuthree/brew-guide?label=arm64%20DMG&color=525252)](https://github.com/chuthree/brew-guide/releases/latest) [![下载 macOS x64 DMG 最新正式版](https://img.shields.io/github/v/release/chuthree/brew-guide?label=x64%20DMG&color=525252)](https://github.com/chuthree/brew-guide/releases/latest) |
-| Windows      | [![下载 Windows x64 EXE 最新正式版](https://img.shields.io/github/v/release/chuthree/brew-guide?label=x64%20EXE&color=525252)](https://github.com/chuthree/brew-guide/releases/latest)                                                                                                                                                                                        |
-| Linux        | [![下载 Linux x64 AppImage 最新正式版](https://img.shields.io/github/v/release/chuthree/brew-guide?label=x64%20AppImage&color=525252)](https://github.com/chuthree/brew-guide/releases/latest)                                                                                                                                                                                |
+每款豆子有不同的特色，通常需要辅以专门的冲煮方式方能最大化表现豆子的风味表现。每款豆可以保存多条萃取建议，使用场景如一款豆子可以同时使用手冲 or 意式方案，抑或存下自己经多次调整得出的针对此豆子的最佳萃取参数。冲一支豆子时不用另外翻找萃取建议，也不必每次修改预设方案的参数。
 
-桌面版支持 MCP，可在“设置 → 实验性功能 → MCP 连接”获取配置，供本机客户端按权限查询和管理数据。连接期间需保持应用运行。
+- **添加与编辑**：在咖啡豆详情中打开「萃取建议」，添加或修改建议。名称和适用器具可按需填写，参数可以只填一部分，步骤可按需添加多段；编辑器复用原生方案表单，支持手冲与意式，并沿用原生校验。
+- **有完整步骤时直接冲**：在方案页顶部点击「按建议冲煮」，这条建议会作为本次冲煮的一次性方案使用，**不会写入方案库，也不会修改已有方案**。
+- **只有参数时套进常规方案**：先点建议上的「套用到常规方案」，再选下方一条常规方案。粉量、水粉比、水温和研磨度等参数会套入本次冲煮，注水量与步骤按原生规则联动重算；同样只影响本次会话，不会改动原方案。
+- 水量计算与参数联动遵循原生方案逻辑：手冲的总水量按「粉量 × 水粉比」计算并随参数更新，不会被步骤合计或之前保存的水量固定住；意式以液重为优先并保留原生精度。
 
+## 数据与同步
 
-## 数据
+- 数据默认保存在设备本地：Web / PWA 使用 IndexedDB，移动端与桌面端使用 SQLite。上游已有的导入导出、备份以及 Supabase、WebDAV、S3 同步方式均保留。
+- **萃取建议**是咖啡豆记录的一部分，会随豆子一起备份和同步，不需要新增数据表或单独配置。同步行为与普通豆子字段完全一致，没有为建议增加独立的冲突合并；如果另一台设备已经停在选豆后的方案页，重新进入或刷新该页即可看到同步后的最新建议。
+- **冲煮速记**纯属本次会话的临时草稿，不在任何备份或同步范围内。
 
-数据默认保存在设备本地，无需注册账号。网页版和 PWA 使用 IndexedDB，移动端和桌面端应用使用 SQLite。
+## 与上游的关系
 
-支持导入导出和备份，也可以自行配置 Supabase、WebDAV 或 S3，在设备之间同步数据。
+| 项目               | 说明                                                                                                                                                                                                                                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 上游项目           | [chuthree/brew-guide](https://github.com/chuthree/brew-guide)（已归档）                                                                                                                                                                                        |
+| 上游基线           | 上游 `main` 的 [`1b955627`](https://github.com/chuthree/brew-guide/commit/1b955627a493d542aa441c5c7dc4c8753227041f)（2026-12-23）。它晚于上游最后一个正式标签 [`v1.7.6`](https://github.com/chuthree/brew-guide/releases/tag/v1.7.6)（`d916e8fa`，2026-12-04） |
+| 本 fork 的特色改动 | [`696e5d3a`](https://github.com/FabianActor/brew-guide-fabian/commit/696e5d3acd334e1cf0a2540db034697704d4656a)：添加冲煮速记与咖啡豆萃取建议（2026-12-25）                                                                                                     |
+| 版本号             | `1.7.6-fabianfork.1`                                                                                                                                                                                                                                           |
 
-## 隐私
+版本号规则：
 
-Brew Guide 不接入广告或行为分析服务。咖啡豆和冲煮记录保存在您的设备上；使用图片识别功能时，所选图片会发送至识别服务进行处理。
+- 前段沿用上游基线版本，后段 `-fabianfork.x` 表示基于该基线版本的第 x 次 fork 修改。
+- 上游只新增 commit、未刷新版本号时，合并只需更新上表的「上游基线」。
+- 上游版本号变动时，`-fabianfork.x` 从 `1` 重新开始。
 
-完整说明见[隐私政策](https://chu3.top/brewguide/privacy)。
+本 fork 不是另起炉灶的重写版：本地存储、同步协议、上游功能及 Capacitor / Tauri 壳工程沿用上述基线。个性化改动主要是在豆子记录中增加可选的萃取建议，并为这两项功能补充前端交互，不引入新的后端服务。
 
-## 开发
+## 本地运行
 
-基于 Next.js、React、TypeScript 和 Tailwind CSS。移动端使用 Capacitor，桌面端使用 Tauri。
-
-使用 Node.js 24 和 pnpm 12.11.2。
+需要 Node.js `>=24.22.1 <25` 和 pnpm `12.11.2`（可用 Corepack 按 `package.json` 的 `packageManager` 字段启用）。
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-| 命令                                  | 用途                                                    |
-| ------------------------------------- | ------------------------------------------------------- |
-| `pnpm build`                          | 构建 Web 静态产物与 PWA Service Worker，输出到 `out/`。 |
-| `pnpm cap:build`                      | 构建并同步至移动端工程。                                |
-| `pnpm cap:ios` / `pnpm cap:android`   | 打开 iOS / Android 工程。                               |
-| `pnpm tauri:dev` / `pnpm tauri:build` | 开发或构建桌面端。                                      |
+运行生产构建可使用 `pnpm build`，静态产物输出到 `out/`。本 fork 没有独立的安装包发布渠道；移动端和桌面端的 Capacitor / Tauri 命令仍保留在 `package.json` 中，相关原生工具链要求沿用上游工程的说明。
 
-移动端开发需安装 Xcode 或 Android Studio；桌面端开发需安装 Rust 1.88 或以上版本和 Tauri 对应的系统依赖。
+## 许可证与版权
 
-Android 版提供 ContentProvider 接口，供其他应用经用户授权后查询和管理本机数据，详见 [接入指南](docs/android-provider.md)。
+本仓库是 [Brew Guide](https://github.com/chuthree/brew-guide) 的衍生作品，整体沿用 [GPL-3.0-only](LICENSE) 许可证。你可以依照该许可证使用、修改和分发；分发修改后的版本时，请遵守许可证关于保留声明、标明修改及提供对应源代码的要求。完整条款见 [LICENSE](LICENSE)。
 
-## 反馈
-
-问题和建议请提交到 [Issues](https://github.com/chuthree/brew-guide/issues)。报告问题时，请附上应用版本、使用平台和复现步骤。
-
-## 相关项目
-
-- [brew-guide-cli](https://github.com/swiftwind0405/brew-guide-cli)：社区维护的命令行工具，用于管理 Brew Guide 的 Supabase 同步数据。
-  - [brew-cli](https://github.com/FabianActor/brew-cli)：较新的分支。
-- [bookoo-brew](https://github.com/iamzzz774/bookoo-brew)：支持蓝牙连接 BOOKOO 咖啡秤和可选的 MT80 磨豆参数，配合 Brew Guide 管理笔记与库存。
-
-## 支持项目
-
-如果对你有所帮助，可以点的 Star 支持一下！要是能打赏一下就太好了ww (*^▽^*)
-
-| 微信赞赏 | 支付宝 |
-| :---: | :---: |
-| <a href=".github/support/wechat-appreciation.webp"><img src=".github/support/wechat-appreciation.webp" alt="微信赞赏码，点击查看大图" width="240" height="240" /></a> | <a href=".github/support/alipay-support.webp"><img src=".github/support/alipay-support.webp" alt="支付宝收款码，点击查看大图" width="240" height="240" /></a> |
-
-## 许可证
-
-[GPL-3.0-only](LICENSE) · © 2026 [chu3](https://github.com/chuthree)
+- **上游 Brew Guide**：© 2026 [chu3（chuthree）](https://github.com/chuthree)。原项目的名称、图标、代码与文档的相关权利归原作者及其他权利人所有。
+- **本 fork 的个性化修改**：© 2026 [FabianActor](https://github.com/FabianActor)，同样按 GPL-3.0-only 授权。
+- 本 fork 是独立的社区衍生项目，与上游作者没有隶属或背书关系，也不代表上游官方立场。

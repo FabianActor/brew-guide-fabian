@@ -47,6 +47,39 @@ assert.equal(
   pkg.version,
   'Rust app version must match'
 );
+assert.equal(
+  lock.match(/name = "brew-guide"\nversion = "([^"]+)"/)?.[1],
+  pkg.version,
+  'Cargo.lock app version must match'
+);
+assert.equal(
+  read('src/lib/core/config.ts').match(
+    /export const APP_VERSION = '([^']+)'/
+  )?.[1],
+  pkg.version,
+  'Frontend app version must match'
+);
+assert.equal(
+  JSON.parse(read('public/version.json')).version,
+  pkg.version,
+  'Bundled version manifest must match'
+);
+assert.equal(
+  read('android/app/build.gradle').match(/versionName "([^"]+)"/)?.[1],
+  pkg.version,
+  'Android versionName must match'
+);
+const iosVersions = Array.from(
+  read('ios/App/App.xcodeproj/project.pbxproj').matchAll(
+    /MARKETING_VERSION = ([^;]+);/g
+  ),
+  match => match[1]
+);
+assert.ok(
+  iosVersions.length > 0 &&
+    iosVersions.every(version => version === pkg.version),
+  'iOS marketing versions must match'
+);
 const rustVersion = cargo.match(/^tauri = \{ version = "=([^"]+)"/m)?.[1];
 assert.ok(rustVersion, 'Pin the Rust Tauri version');
 assert.equal(
@@ -63,4 +96,6 @@ assert.ok(
   read('src-tauri/src/storage.rs').includes('root.join("brew-guide.sqlite3")'),
   'Keep the established SQLite filename'
 );
-console.log('Native release configuration and locked Tauri versions verified.');
+console.log(
+  'Version references, native release configuration and locked Tauri versions verified.'
+);

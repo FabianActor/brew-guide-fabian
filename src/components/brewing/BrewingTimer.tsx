@@ -32,6 +32,7 @@ import type {
   TimerCallbacks,
 } from '@/components/brewing/Timer';
 import { useSettingsStore } from '@/lib/stores/settingsStore';
+import BrewingQuickMemo from '@/components/brewing/BrewingQuickMemo';
 
 // 保留布局设置接口的导出，但使用从Timer模块导入的定义
 export type { LayoutSettings } from '@/components/brewing/Timer';
@@ -1292,6 +1293,12 @@ const BrewingTimer: React.FC<BrewingTimerProps> = ({
           </div>
 
           <div className="flex shrink-0 flex-row items-center space-x-3">
+            <BrewingQuickMemo
+              wasRunning={isRunning}
+              onOpen={() => {
+                if (isRunning) pauseTimer();
+              }}
+            />
             <motion.button
               onClick={isRunning ? pauseTimer : startTimer}
               className={`${localShowFlowRate ? 'h-11 w-11 sm:h-12 sm:w-12' : 'h-12 w-12 sm:h-14 sm:w-14'} flex shrink-0 transform-gpu items-center justify-center rounded-full bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400`}

@@ -33,6 +33,26 @@ export interface PendingCoffeeBean {
   isPending: true; // 类型判别标记
 }
 
+/** 烘焙商附在豆子上的萃取建议，按豆保存，不改动器具方案库。 */
+export interface BeanBrewSuggestion {
+  id: string;
+  name?: string;
+  /** 可选：建议适用的器具 id 或名称；不填则跟随当前器具。 */
+  equipment?: string;
+  params: {
+    coffee?: string;
+    ratio?: string;
+    temp?: string;
+    grindSize?: string;
+    water?: string;
+    /** 意式建议：萃取时间（秒）与液重。 */
+    extractionTime?: number;
+    liquidWeight?: string;
+  };
+  /** 带完整步骤时按这套参数直接开始辅助冲煮。 */
+  stages?: Stage[];
+}
+
 // 咖啡豆数据模型 - 重构优化版
 export interface CoffeeBean {
   // 核心标识
@@ -81,6 +101,9 @@ export interface CoffeeBean {
 
   // 拼配成分
   blendComponents?: BlendComponent[];
+
+  // 烘焙商萃取建议（选豆后显示在方案页顶部）
+  brewSuggestions?: BeanBrewSuggestion[];
 }
 
 // 咖啡豆选择器使用的联合类型：已有豆子或待创建豆子

@@ -37,6 +37,8 @@ interface ParamsStepProps {
   customEquipment?: CustomEquipment;
   /** 是否显示意式萃取时间。 */
   showExtractionTime?: boolean;
+  /** 萃取建议也需要记录水温，即使器具是意式机。 */
+  forceShowTemperature?: boolean;
 }
 
 const ParamsStep: React.FC<ParamsStepProps> = ({
@@ -50,6 +52,7 @@ const ParamsStep: React.FC<ParamsStepProps> = ({
   onLiquidWeightChange,
   customEquipment,
   showExtractionTime = true,
+  forceShowTemperature = false,
 }) => {
   // 检查是否是意式机
   const isEspresso = customEquipment
@@ -189,8 +192,8 @@ const ParamsStep: React.FC<ParamsStepProps> = ({
           />
         </div>
 
-        {/* 只在非意式机模式下显示水温字段 */}
-        {!isEspresso && (
+        {/* 意式机常规方案隐藏水温；萃取建议要记录烘焙商给出的水温。 */}
+        {(!isEspresso || forceShowTemperature) && (
           <div className="space-y-2">
             <label className="block text-xs font-medium text-neutral-500 dark:text-neutral-400">
               水温

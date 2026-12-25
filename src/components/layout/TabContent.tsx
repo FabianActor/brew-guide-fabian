@@ -21,7 +21,7 @@ import {
   Step as BaseStep,
 } from '@/lib/hooks/useBrewingState';
 import { CoffeeBean } from '@/types/app';
-import type { BrewingNoteData } from '@/types/app';
+import type { BeanBrewSuggestion, BrewingNoteData } from '@/types/app';
 import type { BrewingNoteSaveOptions } from '@/lib/notes/inventory';
 import { saveMainTabPreference } from '@/lib/navigation/navigationCache';
 import { showToast } from '@/components/common/feedback/LightToast';
@@ -39,6 +39,11 @@ import { methodToReadableText } from '@/lib/utils/jsonUtils';
 import { deriveNavigationSettings } from '@/lib/navigation/navigationSettings';
 import { getBooleanState, saveBooleanState } from '@/lib/core/statePersistence';
 import { getCommonMethodsForEquipment } from '@/lib/brewing/methodAvailability';
+import {
+  clearQuickMemoDraft,
+  readQuickMemoDraft,
+} from '@/components/brewing/BrewingQuickMemo';
+import BrewingSuggestionList from '@/components/brewing/BrewingSuggestionList';
 
 import { Search, X, Shuffle } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -131,6 +136,8 @@ interface TabContentProps {
     originalIndex: number;
   }[];
   customEquipments: CustomEquipment[];
+  activeBrewingSuggestionId?: string | null;
+  onApplyBrewingSuggestion?: (suggestion: BeanBrewSuggestion) => void;
 }
 
 const TabContent: React.FC<TabContentProps> = ({
@@ -161,11 +168,20 @@ const TabContent: React.FC<TabContentProps> = ({
   resetBrewingState,
   expandedStages,
   customEquipments,
+  activeBrewingSuggestionId,
+  onApplyBrewingSuggestion,
 }) => {
   // 笔记表单状态
   const [noteSaved, setNoteSaved] = useState(false);
   const navigationState = deriveNavigationSettings(settings.navigationSettings);
   const canUseCoffeeBeanModule = navigationState.visibleTabs.coffeeBean;
+  const brewingEquipmentOptions = React.useMemo(
+    () => [
+      ...equipmentList.map(item => ({ id: item.id, name: item.name })),
+      ...customEquipments.map(item => ({ id: item.id, name: item.name })),
+    ],
+    [customEquipments]
+  );
 
   // 本地流速显示设置
   const [localShowFlowRate, setLocalShowFlowRate] = useState(
@@ -284,6 +300,7 @@ const TabContent: React.FC<TabContentProps> = ({
 
         // 清理状态
         localStorage.removeItem('brewingNoteInProgress');
+        clearQuickMemoDraft();
 
         if (setActiveMainTab) {
           saveMainTabPreference('笔记');
@@ -686,6 +703,7 @@ const TabContent: React.FC<TabContentProps> = ({
           initialData={{
             equipment: noteEquipmentName || selectedEquipment || '',
             method: currentBrewingMethod?.name || '',
+            notes: readQuickMemoDraft() || undefined,
             coffeeBean: canUseCoffeeBeanModule
               ? selectedCoffeeBeanData || undefined
               : undefined,
@@ -758,6 +776,16 @@ const TabContent: React.FC<TabContentProps> = ({
   return (
     <>
       <div className="content-area m-6 space-y-4 md:mt-0">
+        {activeTab === '方案' &&
+          selectedCoffeeBeanData?.brewSuggestions?.length && (
+            <BrewingSuggestionList
+              suggestions={selectedCoffeeBeanData.brewSuggestions}
+              beanName={selectedCoffeeBeanData.name}
+              equipmentOptions={brewingEquipmentOptions}
+              activeSuggestionId={activeBrewingSuggestionId}
+              onApply={suggestion => onApplyBrewingSuggestion?.(suggestion)}
+            />
+          )}
         {showEmptyMethodsMessage ? (
           <div className="mt-4 flex h-32 items-center justify-center text-[10px] tracking-widest text-neutral-600 dark:text-neutral-400">
             [ 当前器具暂无可用于冲煮的方案，请点击下方按钮添加 ]

@@ -4,6 +4,7 @@
  */
 
 import { APP_VERSION } from '@/lib/core/config';
+import { getUpstreamBaselineVersion } from '@/lib/utils/appVersion';
 
 const DEFAULT_VERSION_URL = 'https://coffee.chu3.top/version.json';
 
@@ -102,7 +103,12 @@ export async function checkForUpdates(): Promise<VersionCheckResult> {
     const versionInfo: RemoteVersionInfo = await response.json();
 
     // 比较版本号
-    const hasUpdate = compareVersions(versionInfo.version, APP_VERSION) > 0;
+    // fork 修订号不代表上游预发布版本：与同一上游基线比较时不应提示更新。
+    const hasUpdate =
+      compareVersions(
+        versionInfo.version,
+        getUpstreamBaselineVersion(APP_VERSION)
+      ) > 0;
 
     return {
       hasUpdate,
