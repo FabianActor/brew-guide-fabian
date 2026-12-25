@@ -1,5 +1,30 @@
 apply plugin: 'com.android.application'
 
+// Release signing is configured through android/keystore.properties on each build
+// machine. That file, the keystore and its passwords must never be committed.
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+def releaseSigningFields = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword']
+def hasReleaseSigning = false
+
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { stream ->
+        keystoreProperties.load(stream)
+    }
+    def missingFields = releaseSigningFields.findAll { !keystoreProperties.getProperty(it)?.trim() }
+    if (missingFields.isEmpty()) {
+        def configuredStore = rootProject.file(keystoreProperties.getProperty('storeFile').trim())
+        if (!configuredStore.isFile()) {
+            throw new GradleException("Android release keystore not found: ${configuredStore}")
+        }
+        hasReleaseSigning = true
+    } else {
+        logger.warn("Android release signing is not configured; missing keystore properties: ${missingFields.join(', ')}")
+    }
+} else {
+    logger.warn('Android release signing is not configured: android/keystore.properties was not found.')
+}
+
 android {
     namespace "com.brewguide.app"
     compileSdk rootProject.ext.compileSdkVersion
@@ -21,11 +46,24 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile rootProject.file(keystoreProperties.getProperty('storeFile').trim())
+                storePassword keystoreProperties.getProperty('storePassword').trim()
+                keyAlias keystoreProperties.getProperty('keyAlias').trim()
+                keyPassword keystoreProperties.getProperty('keyPassword').trim()
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

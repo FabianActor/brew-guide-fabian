@@ -71,5 +71,11 @@ agents.markdown
 /android/provider-test-signing.gradle
 /android/settings.local.gradle
 
+# Android release signing (local machine only)
+/android/keystore.properties
+*.jks
+*.keystore
+*.p12
+
 # Exported Android debug build metadata and APKs.
 /android/**/debug/
