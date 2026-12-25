@@ -30,7 +30,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # macOS - Apple Silicon (M1+)
+          # macOS - Apple Silicon (M1+). macos-latest is arm64-only;
+          # Intel cross-builds need the dedicated x86_64 runner image.
           - platform: macos-latest
             args: '--target aarch64-apple-darwin'
             rust_target: 'aarch64-apple-darwin'
@@ -38,7 +39,7 @@ jobs:
             arch: 'arm64'
             bundles: 'dmg'
           # macOS - Intel
-          - platform: macos-latest
+          - platform: macos-15-intel
             args: '--target x86_64-apple-darwin'
             rust_target: 'x86_64-apple-darwin'
             os_name: 'macos'
@@ -89,7 +90,7 @@ jobs:
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ startsWith(matrix.platform, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: Setup Rust cache
         uses: Swatinem/rust-cache@v2
@@ -126,7 +127,7 @@ jobs:
 
       # Rename and upload artifacts with standardized names
       - name: Rename and upload macOS artifacts
-        if: success() && matrix.platform == 'macos-latest'
+        if: success() && startsWith(matrix.platform, 'macos')
         shell: bash
         run: |
           VERSION="${{ steps.app_version.outputs.version }}"
